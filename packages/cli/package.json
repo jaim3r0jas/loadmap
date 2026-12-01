@@ -55,10 +55,10 @@
     "@loadmap/export": "workspace:*",
     "@loadmap/providers": "workspace:*",
     "@loadmap/react": "workspace:*",
-    "mediabunny": "1.65.0",
-    "playwright": "1.64.1",
+    "mediabunny": "1.66.4",
+    "playwright": "1.65.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "vite": "8.3.5"
+    "vite": "8.3.8"
   }
 }
