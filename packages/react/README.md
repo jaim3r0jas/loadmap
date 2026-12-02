@@ -113,8 +113,8 @@ scenario keeps the load.
 The bar's **Full screen** button shows the same canvas at the screen's size; from 1280 px wide one panel stays open
 beside the diagram. **Panels** beside Close, or the F key, switches the tabs and the panel off and on:
 `chrome="least"` opens full screen with the diagram, the load and the verdict alone. `fill` makes the root fill its
-container for good, with no Full screen button, and `scrolls` leaves the plain wheel and one finger to a page that
-scrolls around it. `fullScreen` and `fullScreenMode` are the names `panels` and `chrome` had before: they still work,
+container for good, with no Full screen button, and `scrolls` leaves one finger, and the plain wheel until the reader
+clicks into the diagram, to a page that scrolls around it. `fullScreen` and `fullScreenMode` are the names `panels` and `chrome` had before: they still work,
 and say so in the console.
 
 **▶ Story** puts the story over the bar: its text, Play, back and next. Play tells it on the diagram: the whole
@@ -123,9 +123,10 @@ short title on the board (the step's `title`, or what it changes). The component
 that breathes while the story plays and once it is past the target. With reduced motion the camera cuts and the ring
 holds still. `ref.playStory()` plays it on the engine's clock, which `step()` advances.
 
-The reader pans and zooms the diagram: a drag pans (a press that hardly moves still clicks a box), two fingers or the
-wheel with Ctrl or ⌘ zoom about the pointer, the keys + − 0 and the arrows work on the focused board, and the buttons
-on it go − · zoom · + · Fit. The page keeps its plain wheel and one finger; in full screen they are the diagram's.
+The reader pans and zooms the diagram: a drag pans (a press that hardly moves still clicks a box), the wheel or two
+fingers on a trackpad pan it, a pinch or the wheel with Ctrl or ⌘ zoom about the pointer, the keys + − 0 and the
+arrows work on the focused board, and the buttons on it go − · zoom · + · Fit. The page keeps one finger, and its
+plain wheel until the reader clicks or tabs into the diagram; in full screen they are the diagram's.
 `zoom` is still taken and no longer needed. Pictures and recordings always show the whole diagram, whatever the
 reader's view.
 

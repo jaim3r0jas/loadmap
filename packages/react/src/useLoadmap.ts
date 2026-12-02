@@ -55,8 +55,9 @@ export interface LoadmapOptions<P> extends SimOptions {
   fill?: boolean
   /**
    * The reader can pan and zoom the diagram: drag it, pinch it, the keys + − 0 and the arrows, and the zoom buttons on
-   * the board. The wheel zooms with Ctrl or ⌘ held, so the page keeps its scroll; a `<Diagram canvas>` that fills a
-   * page of its own zooms with the wheel alone. Pictures and recordings show the whole diagram whatever the view.
+   * the board. The wheel, or two fingers on a trackpad, zooms with Ctrl or ⌘ held, and pans once the reader has
+   * clicked or tabbed into the diagram, so the page keeps its scroll; a `<Diagram canvas>` that fills a page of its own
+   * pans with the wheel alone. Pictures and recordings show the whole diagram whatever the view.
    */
   zoom?: boolean
   /**

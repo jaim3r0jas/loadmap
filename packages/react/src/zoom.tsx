@@ -67,9 +67,10 @@ export function actualSize(viewer: Viewer): void {
 
 /**
  * The reader's hands on the board: a drag pans (a press that hardly moves is still a click), a pinch zooms about its
- * middle, and the keys + − 0 and the arrows work while the board or a box has the focus. The wheel zooms about the
- * pointer `always` (a board that fills the page), else only with Ctrl or ⌘ held, or a trackpad's pinch, so a page
- * that scrolls keeps its wheel. On a canvas in such a page (`page`) one finger scrolls the page too, zoomed or not. Returns a function that lets go.
+ * middle, and the keys + − 0 and the arrows work while the board or a box has the focus. The wheel (two fingers on a
+ * trackpad) pans `always` (a board that fills the page), else only once the board has the focus, so a page that
+ * scrolls keeps its wheel; with Ctrl or ⌘ held, or a trackpad's pinch, it zooms about the pointer anywhere. On a
+ * canvas in such a page (`page`) one finger scrolls the page too, zoomed or not. Returns a function that lets go.
  */
 export function attachZoom(
   board: HTMLElement,
@@ -179,14 +180,29 @@ export function attachZoom(
     e.stopPropagation()
     e.preventDefault()
   }
+  // a board in a page that scrolls takes the plain wheel once the reader has clicked or tabbed into it, until the focus
+  // leaves it: a reader scrolling past is never caught
+  const active = () => board.contains(board.ownerDocument.activeElement)
   const wheel = (e: WheelEvent) => {
-    // a trackpad's pinch comes as the wheel with Ctrl held
-    if (!always() && !e.ctrlKey && !e.metaKey) return
+    // a trackpad's pinch comes as the wheel with Ctrl held: Ctrl or ⌘ zooms the diagram anywhere, the browser's own zoom
+    // stays off the board
+    const zoom = e.ctrlKey || e.metaKey
+    if (!zoom && !always() && !active()) return
     const v = viewer.shownView()
     const vp = viewer.viewport
     if (!v || !vp) return
     e.preventDefault()
-    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? vp.h : 1)
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? vp.h : 1
+    if (!zoom) {
+      // two fingers on a trackpad, or a mouse's wheel, move the diagram as they scroll a page; a wheel with Shift held
+      // and no sideways delta (Firefox, Linux) moves it sideways
+      const sideways = e.shiftKey && e.deltaX === 0
+      const dx = (sideways ? e.deltaY : e.deltaX) * unit
+      const dy = sideways ? 0 : e.deltaY * unit
+      move(panBy(v, -dx, -dy))
+      return
+    }
+    const dy = e.deltaY * unit
     // a pinch sends many small steps; a mouse wheel's notch (a hundred pixels, Ctrl held or not) zooms about 1.2×
     const pinch = e.ctrlKey && Math.abs(dy) < 50
     const p = at(e)
@@ -295,7 +311,7 @@ export function mountZoom(
     // the hands come with the first size the board has: a board hidden at first (a tab) gets them when it shows
     if (!engine.viewer) {
       engine.viewer = new Viewer(engine, vp)
-      // read at each press: a canvas in a page that scrolls leaves the page its wheel and its one finger
+      // read at each press: a canvas in a page that scrolls leaves the page its one finger, and its wheel until clicked
       off = attachZoom(board, engine.viewer, {
         always: () => shape().canvas && !shape().scrolls,
         page: () => !!shape().scrolls,

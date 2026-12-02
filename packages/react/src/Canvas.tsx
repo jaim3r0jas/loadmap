@@ -97,8 +97,8 @@ export interface CanvasProps extends Pick<DiagramProps, 'legend' | 'onNodeClick'
    */
   over?: ReactNode
   /**
-   * The page around the canvas scrolls: the plain wheel and one finger are the page's, and Ctrl or ⌘ with the wheel,
-   * or two fingers, the diagram's. Default: true in a page, false in a root that fills its container. Never in full
+   * The page around the canvas scrolls: one finger is the page's, and the plain wheel until the reader clicks or tabs
+   * into the diagram; Ctrl or ⌘ with the wheel, or two fingers on a touch screen, are the diagram's. Default: true in a page, false in a root that fills its container. Never in full
    * screen, which has no page under it.
    */
   scrolls?: boolean

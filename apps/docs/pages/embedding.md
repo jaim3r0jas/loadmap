@@ -30,7 +30,8 @@ by it: from 900 px of width the bar shows the flows' legend, and under 420 px of
 one row each. **Open ↗** beside the title opens the same model in the editor, for anyone who wants to change it.
 
 The doc keeps its scroll: over the frame the plain wheel and one finger still move the page. Ctrl or ⌘ with the
-wheel, two fingers, or the buttons on the diagram zoom it, and a drag pans it.
+wheel, a pinch, or the buttons on the diagram zoom it, and a drag pans it. Once the reader clicks into the diagram,
+two fingers on a trackpad pan it too, until they click outside it.
 
 ClickUp has no HTML block: use the link, not the `<iframe>`.
 

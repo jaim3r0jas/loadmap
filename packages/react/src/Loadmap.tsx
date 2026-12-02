@@ -167,7 +167,8 @@ export interface LoadmapProps<P> extends LoadmapOptions<P> {
   /** A panel opened or closed (null). */
   onOpen?: (panel: LoadmapPanel | (string & {}) | null) => void
   /**
-   * The page around it scrolls: the plain wheel and one finger are the page's. Default: true in a page, false with
+   * The page around it scrolls: one finger is the page's, and the plain wheel until the reader clicks or tabs into the
+   * diagram. Default: true in a page, false with
    * `fill` (say so for a root that fills a frame of a page that scrolls). Never in full screen.
    */
   scrolls?: boolean
