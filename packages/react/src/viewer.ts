@@ -97,6 +97,12 @@ export class Viewer {
     return fit && range(fit)
   }
 
+  /** `v` as `setView` keeps it: in the zoom's range and with the diagram in sight. Null before the first layout. */
+  kept(v: Viewpoint): Viewpoint | null {
+    const fit = this.fit()
+    return fit && clamp(v, this.viewport, whole(this.engine.frame!), range(fit))
+  }
+
   /**
    * The reader's view, kept in the zoom's range and with the diagram in sight; null fits it again, and keeps it fitted
    * as the board changes. A story playing stops where it is: the reader took the view.

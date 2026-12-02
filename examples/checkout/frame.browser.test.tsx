@@ -374,10 +374,14 @@ describe('a loadmap in one canvas', () => {
       await expect.poll(() => canvas.getBoundingClientRect().height, { timeout: 5000 }).toBeGreaterThan(800)
       await handle!.ready()
       await frames()
-      const k = handle!.engine.viewer!.shownView()!.k
+      const { k, y } = handle!.engine.viewer!.shownView()!
       board.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 2 }))
       expect(board.style.touchAction).toBe('none')
+      // the plain wheel (two fingers on a trackpad) moves the diagram; with Ctrl it zooms
       expect(wheel(board)).toBe(true)
+      expect(handle!.engine.viewer!.shownView()!.k).toBe(k)
+      expect(handle!.engine.viewer!.shownView()!.y).toBeLessThan(y)
+      expect(wheel(board, true)).toBe(true)
       expect(handle!.engine.viewer!.shownView()!.k).toBeGreaterThan(k)
       // the Panels switch is there only in full screen; F switches it too
       const chrome = canvas.querySelector<HTMLButtonElement>('.lm-canvas-chrome')!

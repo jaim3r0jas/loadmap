@@ -84,11 +84,13 @@ A scenario, a story step or a control that changes the structure (more pods, mor
 `transition` seconds: what stays moves to its new place, what is new fades in. With reduced motion it always cuts. The
 load never moves a box.
 
-The reader pans and zooms the diagram: a drag pans (a press that hardly moves still clicks a box), the wheel with
-Ctrl or ⌘ held zooms about the pointer, the keys + − 0 and the arrows work on the focused board, and the buttons on
-it go − · zoom · + · Fit. The page keeps its plain wheel and one finger, which scroll it; two fingers pan and pinch
-the diagram. In full screen the wheel and one finger are the diagram's. A click on a subsystem's frame flies in to
-it, and the path to where the view is shows over the board. Pictures and recordings always show the whole diagram.
+The reader pans and zooms the diagram: a drag pans (a press that hardly moves still clicks a box), the wheel or two
+fingers on a trackpad pan it, with Ctrl or ⌘ held (or a pinch) they zoom about the pointer, Shift with a mouse wheel
+pans sideways, the keys + − 0 and the arrows work on the focused board, and the buttons on it go − · zoom · + · Fit.
+The page keeps one finger, and the plain wheel until the reader clicks or tabs into the diagram; a click outside it
+gives the wheel back. Two fingers on a touch screen pan and pinch the diagram. In full screen the wheel and one finger
+are the diagram's. A click on a subsystem's frame flies in to it, and the path to where the view is shows over the
+board. Pictures and recordings always show the whole diagram.
 `zoom` is still taken and no longer needed.
 
 Full screen:
@@ -97,7 +99,7 @@ Full screen:
 | --------- | ------------------ | ------------- | ----------------------------------------------------------------------- |
 | `chrome`  | `'all' \| 'least'` | `'all'`       | What stands around the diagram in full screen, and in a root that fills |
 | `fill`    | `boolean`          | `false`       | The root fills its container, for good, with no Full screen button      |
-| `scrolls` | `boolean`          | not in `fill` | The page around it scrolls: the plain wheel and one finger are its own  |
+| `scrolls` | `boolean`          | not in `fill` | The page around it scrolls: one finger, and the wheel until clicked     |
 
 [Full screen](#full-screen) has what each does.
 
@@ -153,7 +155,8 @@ the reader's choice.
 
 `fill` makes the root fill its container, with no Full screen button: for a page of its own made to be framed. The
 container gives it its height, and `chrome` says whether it has the tabs. It takes the wheel and one finger for
-itself; `scrolls` gives them back to a page that scrolls around the frame. [Embedding](/embedding/) uses both.
+itself; `scrolls` gives them back to a page that scrolls around the frame, the wheel until the reader clicks into
+the diagram. [Embedding](/embedding/) uses both.
 
 `fullScreen` and `fullScreenMode` are the names these had before 0.41: they still work and say so in the console.
 `fullScreen` took the panels' old names (`'verdict'` is in Limits now, `'compare'` in Headroom) and is `panels`;
@@ -299,7 +302,7 @@ The `title` defaults are "Where it runs out, in order", "Headroom" and "Scenario
 | `legend`      | `boolean`                    | `true`  | The flows' legend under the board                                                           |
 | `onNodeClick` | `(id: string) => void`       | none    | A click, or Enter, on a box: every box is a button then, one without a component too        |
 | `selected`    | `string \| null`             | `null`  | The box drawn as selected                                                                   |
-| `canvas`      | `boolean \| Partial<Insets>` | `false` | The board fills its container as a canvas the wheel alone zooms, with no Full screen button |
+| `canvas`      | `boolean \| Partial<Insets>` | `false` | The board fills its container as a canvas the wheel alone pans, with no Full screen button  |
 
 `canvas` takes insets, `{ top, right, bottom, left }` in pixels: what the page floats over the board. Fit frames the
 diagram in what they leave, and the legend and the zoom buttons stay clear of them. The container gives the board its
@@ -317,9 +320,10 @@ A panel 340 px wide that opens over a rail of 44 px:
 <Diagram lm={lm} canvas={{ right: open ? 340 : 44, reserve: { right: 44 } }} />
 ```
 
-A canvas takes the wheel and one finger for itself, as a board that fills its page should. With `scrolls: true` it
-lies in a page that scrolls: the wheel zooms only with Ctrl or ⌘ held, one finger scrolls the page, and two fingers
-pan and pinch the board.
+A canvas takes the wheel and one finger for itself, as a board that fills its page should: two fingers on a trackpad
+pan it, and with Ctrl or ⌘ held they zoom. With `scrolls: true` it lies in a page that scrolls: the plain wheel pans
+only once the reader has clicked or tabbed into the board, one finger scrolls the page, and two fingers on a touch
+screen pan and pinch the board.
 
 ```tsx
 <Diagram lm={lm} canvas={{ scrolls: true }} />

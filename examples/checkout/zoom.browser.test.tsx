@@ -104,19 +104,41 @@ function drag(target: Element, board: HTMLElement, dx: number, dy: number) {
   target.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x + dx, clientY: y + dy }))
 }
 
-function wheel(board: HTMLElement, deltaY: number, o: { ctrlKey?: boolean; at?: { x: number; y: number } } = {}) {
+type Wheel = Pick<WheelEventInit, 'deltaX' | 'deltaMode' | 'ctrlKey' | 'metaKey' | 'shiftKey'> & {
+  at?: { x: number; y: number }
+}
+
+/** A wheel event over the board: a mouse's notch, or a trackpad's two fingers (`deltaX`), or its pinch (Ctrl). */
+function wheel(board: HTMLElement, deltaY: number, { at: where, ...o }: Wheel = {}) {
   const r = board.getBoundingClientRect()
-  const at = o.at ?? { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-  const e = new WheelEvent('wheel', {
-    bubbles: true,
-    cancelable: true,
-    deltaY,
-    clientX: at.x,
-    clientY: at.y,
-    ctrlKey: !!o.ctrlKey,
-  })
+  const at = where ?? { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  const e = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY, clientX: at.x, clientY: at.y, ...o })
   board.dispatchEvent(e)
   return e
+}
+
+/** A point of the board, from its corner, with nothing over the diagram and no box: a click there is no box's. */
+function bare(board: HTMLElement) {
+  const r = board.getBoundingClientRect()
+  for (let y = 0.1; y < 1; y += 0.1)
+    for (let x = 0.05; x < 1; x += 0.05) {
+      const hit = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)
+      if (
+        hit &&
+        board.contains(hit) &&
+        !hit.closest('[data-node], [role="button"], button, input, .lm-zoom, .lm-crumbs, .lm-bar, .lm-canvas-bar')
+      )
+        return { x: r.width * x, y: r.height * y }
+    }
+  throw new Error('no bare point on the board')
+}
+
+/** The view after `f`, against the view before it. */
+function moved(handle: LoadmapHandle, f: () => void) {
+  const a = handle.engine.viewer!.shownView()!
+  f()
+  const b = handle.engine.viewer!.shownView()!
+  return { dx: (a.x - b.x) * a.k, dy: (a.y - b.y) * a.k, zoom: b.k / a.k }
 }
 
 /** Each box's rectangle on the screen. */
@@ -146,6 +168,57 @@ describe('pan and zoom on a page', () => {
     const k = Number.parseInt(button(el, 'Zoom to 100 %').textContent!, 10)
     expect(k).toBeGreaterThan(0)
     expect(k).toBeLessThan(400)
+  })
+
+  it('zooms with ⌘ and the wheel, and with a pinch, about the pointer', async () => {
+    const { board, handle } = await mount()
+    const r = board.getBoundingClientRect()
+    const at = { x: r.left + r.width * 0.7, y: r.top + r.height * 0.6 }
+    const svg = board.querySelector('svg')!
+    const under = new DOMPoint(at.x, at.y).matrixTransform(svg.getScreenCTM()!.inverse())
+    // ⌘ and two fingers on a Mac's trackpad: small steps
+    let z = 1
+    for (let i = 0; i < 5; i++) z *= moved(handle, () => wheel(board, -20, { metaKey: true, at })).zoom
+    expect(z).toBeGreaterThan(1.1)
+    // a pinch: many small steps with Ctrl, the browser's own zoom kept off the board
+    for (let i = 0; i < 5; i++) expect(wheel(board, -4, { ctrlKey: true, at }).defaultPrevented).toBe(true)
+    const now = under.matrixTransform(svg.getScreenCTM()!)
+    expect(Math.abs(now.x - at.x)).toBeLessThan(0.5)
+    expect(Math.abs(now.y - at.y)).toBeLessThan(0.5)
+    // pinched out, it zooms out
+    expect(moved(handle, () => wheel(board, 8, { ctrlKey: true, at })).zoom).toBeLessThan(1)
+  })
+
+  it('pans with two fingers once the reader has clicked into it, and gives the page its wheel back after', async () => {
+    const { board, handle } = await mount()
+    wheel(board, -300, { ctrlKey: true })
+    // a reader scrolling past is not caught
+    const past = moved(handle, () => expect(wheel(board, 60, { deltaX: 20 }).defaultPrevented).toBe(false))
+    expect(past).toEqual({ dx: 0, dy: 0, zoom: 1 })
+    await userEvent.click(board, { position: bare(board) })
+    expect(board.contains(document.activeElement)).toBe(true)
+    // the scene follows the fingers as a page under them would
+    const p = moved(handle, () => expect(wheel(board, 60, { deltaX: 20 }).defaultPrevented).toBe(true))
+    expect(p.zoom).toBe(1)
+    expect(p.dx).toBeCloseTo(-20, 6)
+    expect(p.dy).toBeCloseTo(-60, 6)
+    // a mouse's wheel in lines, and with Shift sideways
+    expect(moved(handle, () => wheel(board, 3, { deltaMode: 1 })).dy).toBeCloseTo(-48, 6)
+    // macOS makes a mouse's Shift-wheel sideways itself: there Shift with an upright delta is a trackpad, kept upright
+    const mac = /Mac|iP(hone|ad|od)/.test(navigator.platform)
+    const side = moved(handle, () => wheel(board, 40, { shiftKey: true }))
+    expect(side.dx).toBeCloseTo(mac ? 0 : -40, 6)
+    expect(side.dy).toBeCloseTo(mac ? -40 : 0, 6)
+    // a page scroll that brings the board under the pointer goes on scrolling the page
+    document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 60 }))
+    expect(moved(handle, () => expect(wheel(board, 60).defaultPrevented).toBe(false)).dy).toBe(0)
+    // a click elsewhere on the page: the wheel is the page's again
+    const elsewhere = document.body.appendChild(document.createElement('button'))
+    elsewhere.textContent = 'Elsewhere'
+    await userEvent.click(elsewhere)
+    elsewhere.remove()
+    expect(board.contains(document.activeElement)).toBe(false)
+    expect(moved(handle, () => expect(wheel(board, 60).defaultPrevented).toBe(false)).dy).toBe(0)
   })
 
   it('pans with a drag, and a drag that starts on a box is no click on it', async () => {
@@ -297,11 +370,21 @@ describe('a canvas', () => {
     await expect.poll(out).toBe(false)
   })
 
-  it('zooms with the wheel alone, and keeps the diagram in sight however far it is dragged', async () => {
+  it('pans with the wheel alone, zooms with Ctrl or ⌘, and keeps the diagram in sight wherever it goes', async () => {
     const { board, handle } = await mountCanvas()
-    const fitted = viewBox(board)
-    expect(wheel(board, -100).defaultPrevented).toBe(true)
-    expect(viewBox(board)).not.toBe(fitted)
+    // a wheel that moves nothing leaves the diagram fitted
+    wheel(board, 0)
+    expect(handle.engine.viewer!.readerView).toBeNull()
+    // two fingers on a trackpad, nothing clicked first: the canvas is the page
+    const p = moved(handle, () => expect(wheel(board, -30, { deltaX: 15 }).defaultPrevented).toBe(true))
+    expect(p).toEqual({ dx: expect.closeTo(-15, 6), dy: expect.closeTo(30, 6), zoom: 1 })
+    expect(moved(handle, () => wheel(board, -100, { ctrlKey: true })).zoom).toBeGreaterThan(1)
+    expect(moved(handle, () => wheel(board, 100, { metaKey: true })).zoom).toBeLessThan(1)
+    // however far the wheel takes it, the diagram stays in sight
+    // a board that is the page keeps the wheel at its edge too: no swipe back to the page before
+    for (let i = 0; i < 20; i++) wheel(board, 1000, { deltaX: 1000 })
+    const edge = moved(handle, () => expect(wheel(board, 1000, { deltaX: 1000 }).defaultPrevented).toBe(true))
+    expect(edge).toEqual({ dx: 0, dy: 0, zoom: 1 })
     drag(board, board, 5000, 5000)
     // the scene's corner, its first 64 px still in sight, clear of the 200 px floating over the right
     const corner = new DOMPoint(0, 0).matrixTransform(board.querySelector('svg')!.getScreenCTM()!)
