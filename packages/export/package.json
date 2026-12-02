@@ -40,7 +40,7 @@
     "@loadmap/core": "workspace:*",
     "@loadmap/react": "workspace:*",
     "gifenc": "^1.0.3",
-    "mediabunny": "^1.65.0"
+    "mediabunny": "^1.66.4"
   },
   "peerDependencies": {}
 }

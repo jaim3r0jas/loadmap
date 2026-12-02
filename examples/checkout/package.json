@@ -14,6 +14,6 @@
     "@loadmap/export": "workspace:*"
   },
   "devDependencies": {
-    "mediabunny": "1.65.0"
+    "mediabunny": "1.66.4"
   }
 }
