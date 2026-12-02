@@ -114,8 +114,8 @@ The bar's **Full screen** button shows the same canvas at the screen's size; fro
 beside the diagram. **Panels** beside Close, or the F key, switches the tabs and the panel off and on:
 `chrome="least"` opens full screen with the diagram, the load and the verdict alone. `fill` makes the root fill its
 container for good, with no Full screen button, and `scrolls` leaves one finger, and the plain wheel until the reader
-clicks into the diagram, to a page that scrolls around it. `fullScreen` and `fullScreenMode` are the names `panels` and `chrome` had before: they still work,
-and say so in the console.
+clicks into the diagram, to a page that scrolls around it. `fullScreen` and `fullScreenMode` are the names `panels`
+and `chrome` had before: they still work, and say so in the console.
 
 **▶ Story** puts the story over the bar: its text, Play, back and next. Play tells it on the diagram: the whole
 diagram, a close-up on what each step changes, the change, and the whole diagram again for the step's `seconds`, a

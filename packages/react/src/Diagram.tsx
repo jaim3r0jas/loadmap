@@ -51,8 +51,9 @@ export interface DiagramProps {
   selected?: string | null
   /**
    * The board fills its container, which gives it a height, as a canvas the reader pans and zooms (the wheel or two
-   * fingers on a trackpad pan it, with Ctrl or ⌘ held they zoom), with no Full screen button. Insets are the pixels on each side that something of the page floats over:
-   * Fit frames the diagram in what they leave, and the legend and the zoom buttons stay clear of them. `reserve` is
+   * fingers on a trackpad pan it, with Ctrl or ⌘ held they zoom), with no Full screen button. Insets are the pixels
+   * on each side that something of the page floats over: Fit frames the diagram in what they leave, and the legend
+   * and the zoom buttons stay clear of them. `reserve` is
    * the part of them that is always there: the diagram is arranged for what `reserve` leaves, so the rest (a panel
    * the reader opens) moves the view and never the layout. Without it the diagram is arranged for what Fit has.
    * `scrolls` says the canvas lies in a page that scrolls: the plain wheel then pans only once the reader has clicked

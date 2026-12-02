@@ -31,7 +31,7 @@ one row each. **Open ↗** beside the title opens the same model in the editor, 
 
 The doc keeps its scroll: over the frame the plain wheel and one finger still move the page. Ctrl or ⌘ with the
 wheel, a pinch, or the buttons on the diagram zoom it, and a drag pans it. Once the reader clicks into the diagram,
-two fingers on a trackpad pan it too, until they click outside it.
+the wheel and two fingers on a trackpad pan it too, until they click outside it.
 
 ClickUp has no HTML block: use the link, not the `<iframe>`.
 

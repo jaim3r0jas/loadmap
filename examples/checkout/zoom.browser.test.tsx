@@ -117,6 +117,22 @@ function wheel(board: HTMLElement, deltaY: number, { at: where, ...o }: Wheel = 
   return e
 }
 
+/** A point of the board, from its corner, with nothing over the diagram and no box: a click there is no box's. */
+function bare(board: HTMLElement) {
+  const r = board.getBoundingClientRect()
+  for (let y = 0.1; y < 1; y += 0.1)
+    for (let x = 0.05; x < 1; x += 0.05) {
+      const hit = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)
+      if (
+        hit &&
+        board.contains(hit) &&
+        !hit.closest('[data-node], [role="button"], button, input, .lm-zoom, .lm-crumbs, .lm-bar, .lm-canvas-bar')
+      )
+        return { x: r.width * x, y: r.height * y }
+    }
+  throw new Error('no bare point on the board')
+}
+
 /** The view after `f`, against the view before it. */
 function moved(handle: LoadmapHandle, f: () => void) {
   const a = handle.engine.viewer!.shownView()!
@@ -179,7 +195,7 @@ describe('pan and zoom on a page', () => {
     // a reader scrolling past is not caught
     const past = moved(handle, () => expect(wheel(board, 60, { deltaX: 20 }).defaultPrevented).toBe(false))
     expect(past).toEqual({ dx: 0, dy: 0, zoom: 1 })
-    await userEvent.click(board, { position: { x: 4, y: 4 } })
+    await userEvent.click(board, { position: bare(board) })
     expect(board.contains(document.activeElement)).toBe(true)
     // the scene follows the fingers as a page under them would
     const p = moved(handle, () => expect(wheel(board, 60, { deltaX: 20 }).defaultPrevented).toBe(true))
@@ -188,9 +204,14 @@ describe('pan and zoom on a page', () => {
     expect(p.dy).toBeCloseTo(-60, 6)
     // a mouse's wheel in lines, and with Shift sideways
     expect(moved(handle, () => wheel(board, 3, { deltaMode: 1 })).dy).toBeCloseTo(-48, 6)
+    // macOS makes a mouse's Shift-wheel sideways itself: there Shift with an upright delta is a trackpad, kept upright
+    const mac = /Mac|iP(hone|ad|od)/.test(navigator.platform)
     const side = moved(handle, () => wheel(board, 40, { shiftKey: true }))
-    expect(side.dx).toBeCloseTo(-40, 6)
-    expect(side.dy).toBe(0)
+    expect(side.dx).toBeCloseTo(mac ? 0 : -40, 6)
+    expect(side.dy).toBeCloseTo(mac ? -40 : 0, 6)
+    // a page scroll that brings the board under the pointer goes on scrolling the page
+    document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 60 }))
+    expect(moved(handle, () => expect(wheel(board, 60).defaultPrevented).toBe(false)).dy).toBe(0)
     // a click elsewhere on the page: the wheel is the page's again
     const elsewhere = document.body.appendChild(document.createElement('button'))
     elsewhere.textContent = 'Elsewhere'
@@ -349,16 +370,21 @@ describe('a canvas', () => {
     await expect.poll(out).toBe(false)
   })
 
-  it('pans with the wheel alone, zooms with Ctrl or ⌘, and keeps the diagram in sight however far it goes', async () => {
+  it('pans with the wheel alone, zooms with Ctrl or ⌘, and keeps the diagram in sight wherever it goes', async () => {
     const { board, handle } = await mountCanvas()
+    // a wheel that moves nothing leaves the diagram fitted
+    wheel(board, 0)
+    expect(handle.engine.viewer!.readerView).toBeNull()
     // two fingers on a trackpad, nothing clicked first: the canvas is the page
     const p = moved(handle, () => expect(wheel(board, -30, { deltaX: 15 }).defaultPrevented).toBe(true))
     expect(p).toEqual({ dx: expect.closeTo(-15, 6), dy: expect.closeTo(30, 6), zoom: 1 })
     expect(moved(handle, () => wheel(board, -100, { ctrlKey: true })).zoom).toBeGreaterThan(1)
     expect(moved(handle, () => wheel(board, 100, { metaKey: true })).zoom).toBeLessThan(1)
     // however far the wheel takes it, the diagram stays in sight
+    // a board that is the page keeps the wheel at its edge too: no swipe back to the page before
     for (let i = 0; i < 20; i++) wheel(board, 1000, { deltaX: 1000 })
-    expect(moved(handle, () => wheel(board, 1000, { deltaX: 1000 }))).toEqual({ dx: 0, dy: 0, zoom: 1 })
+    const edge = moved(handle, () => expect(wheel(board, 1000, { deltaX: 1000 }).defaultPrevented).toBe(true))
+    expect(edge).toEqual({ dx: 0, dy: 0, zoom: 1 })
     drag(board, board, 5000, 5000)
     // the scene's corner, its first 64 px still in sight, clear of the 200 px floating over the right
     const corner = new DOMPoint(0, 0).matrixTransform(board.querySelector('svg')!.getScreenCTM()!)

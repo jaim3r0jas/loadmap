@@ -47,6 +47,9 @@ const SLOP = { mouse: 4, other: 8 }
 export const ZOOM_STEP = 1.25
 /** Pixels an arrow key pans, and with Shift. */
 const ARROW = { step: 40, shift: 200 }
+/** Milliseconds between two wheel events of one gesture: a trackpad's momentum comes faster. */
+const GESTURE = 250
+const same = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b))
 
 /** Zooms by `factor` about the middle of the free part of the board. */
 export function zoomBy(viewer: Viewer, factor: number): void {
@@ -89,6 +92,8 @@ export function attachZoom(
   let panning = false
   // the click a drag ends with, which comes right after it, is no click on a box
   let swallowUntil = -1
+  // a page scroll that brings the board under the pointer, momentum and all, goes on scrolling the page
+  let paging = Number.NEGATIVE_INFINITY
   const at = (e: { clientX: number; clientY: number }) => {
     const r = board.getBoundingClientRect()
     return { x: e.clientX - r.left - board.clientLeft, y: e.clientY - r.top - board.clientTop }
@@ -103,8 +108,8 @@ export function attachZoom(
     viewer.land()
     viewer.setView(to)
   }
-  // one finger scrolls a page until the reader has zoomed: then it pans, as it always does on a board of its own. Two
-  // fingers pinch the board, never the page
+  // one finger scrolls a page until the reader has moved the view (a zoom, a drag, the wheel once clicked into it):
+  // then it pans, as it always does on a board of its own. Two fingers pinch the board, never the page
   const touch = () => {
     const action = paged() ? 'pan-x pan-y' : always() || viewer.readerView ? 'none' : 'pan-x pan-y'
     if (board.style.touchAction !== action) board.style.touchAction = action
@@ -113,6 +118,8 @@ export function attachZoom(
   const down = (e: PointerEvent) => {
     // for the next press: the canvas may have left its page for a full screen, or come back
     touch()
+    // a press on the board ends any page scroll that went on over it
+    paging = Number.NEGATIVE_INFINITY
     if ((e.button !== 0 && e.button !== 1) || (e.target as Element).closest('.lm-zoom, .lm-crumbs')) return
     if (!viewer.shownView()) return
     points.set(e.pointerId, at(e))
@@ -180,33 +187,52 @@ export function attachZoom(
     e.stopPropagation()
     e.preventDefault()
   }
+  const doc = board.ownerDocument
   // a board in a page that scrolls takes the plain wheel once the reader has clicked or tabbed into it, until the focus
-  // leaves it: a reader scrolling past is never caught
-  const active = () => board.contains(board.ownerDocument.activeElement)
+  // leaves it (for the host page around a frame too): a reader scrolling past is never caught
+  const active = () => doc.hasFocus() && board.contains(doc.activeElement)
+  const elsewhere = (e: WheelEvent) => {
+    if (!board.contains(e.target as Node)) paging = e.timeStamp
+  }
+  // macOS turns Shift and a mouse's wheel into a sideways scroll itself: Shift with an upright delta is a trackpad
+  const mac = /Mac|iP(hone|ad|od)/.test(doc.defaultView?.navigator.platform ?? '')
   const wheel = (e: WheelEvent) => {
-    // a trackpad's pinch comes as the wheel with Ctrl held: Ctrl or ⌘ zooms the diagram anywhere, the browser's own zoom
-    // stays off the board
+    // a trackpad's pinch comes as the wheel with Ctrl held: Ctrl or ⌘ zooms the diagram anywhere, the browser's own
+    // zoom stays off the board
     const zoom = e.ctrlKey || e.metaKey
-    if (!zoom && !always() && !active()) return
+    if (!zoom && !always()) {
+      if (!active()) return
+      if (e.timeStamp - paging < GESTURE) {
+        paging = e.timeStamp
+        return
+      }
+    }
     const v = viewer.shownView()
     const vp = viewer.viewport
     if (!v || !vp) return
-    e.preventDefault()
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? vp.h : 1
+    let to: Viewpoint
     if (!zoom) {
-      // two fingers on a trackpad, or a mouse's wheel, move the diagram as they scroll a page; a wheel with Shift held
-      // and no sideways delta (Firefox, Linux) moves it sideways
-      const sideways = e.shiftKey && e.deltaX === 0
+      // two fingers on a trackpad, or a mouse's wheel, move the diagram as they scroll a page; a mouse's wheel with
+      // Shift held and no sideways delta (Firefox, Windows, Linux) moves it sideways
+      const sideways = e.shiftKey && e.deltaX === 0 && !mac
       const dx = (sideways ? e.deltaY : e.deltaX) * unit
       const dy = sideways ? 0 : e.deltaY * unit
-      move(panBy(v, -dx, -dy))
-      return
+      to = panBy(v, -dx, -dy)
+    } else {
+      const dy = e.deltaY * unit
+      // a pinch sends many small steps in pixels; a mouse wheel's notch (a hundred pixels, or lines, Ctrl held or not)
+      // zooms about 1.2×
+      const pinch = e.ctrlKey && e.deltaMode === 0 && Math.abs(dy) < 50
+      const p = at(e)
+      to = zoomAt(v, vp, p.x, p.y, Math.exp(pinch ? -dy * 0.01 : -Math.max(-100, Math.min(100, dy)) * 0.002))
     }
-    const dy = e.deltaY * unit
-    // a pinch sends many small steps; a mouse wheel's notch (a hundred pixels, Ctrl held or not) zooms about 1.2×
-    const pinch = e.ctrlKey && Math.abs(dy) < 50
-    const p = at(e)
-    move(zoomAt(v, vp, p.x, p.y, Math.exp(pinch ? -dy * 0.01 : -Math.max(-100, Math.min(100, dy)) * 0.002)))
+    const kept = viewer.kept(to)
+    const still = !kept || (same(kept.x, v.x) && same(kept.y, v.y) && same(kept.k, v.k))
+    // a view at its edge leaves a page that scrolls its wheel; a board that is the page keeps it (no swipe back)
+    if (zoom || always() || !still) e.preventDefault()
+    // nothing moves: a fitted diagram stays fitted, a flight or a story goes on
+    if (!still) move(kept)
   }
   const key = (e: KeyboardEvent) => {
     // the board holds boxes and these buttons, never a field to type in
@@ -251,6 +277,7 @@ export function attachZoom(
   board.addEventListener('pointercancel', up)
   board.addEventListener('click', click, true)
   board.addEventListener('wheel', wheel, { passive: false })
+  doc.addEventListener('wheel', elsewhere, { capture: true, passive: true })
   board.addEventListener('keydown', key)
   board.addEventListener('focusin', focus)
   const letGo = () => {
@@ -267,6 +294,7 @@ export function attachZoom(
     board.removeEventListener('pointercancel', up)
     board.removeEventListener('click', click, true)
     board.removeEventListener('wheel', wheel)
+    doc.removeEventListener('wheel', elsewhere, { capture: true })
     board.removeEventListener('keydown', key)
     board.removeEventListener('focusin', focus)
   } // `hands` reads again whose the wheel and one finger are (the canvas left its page, or the host said otherwise)

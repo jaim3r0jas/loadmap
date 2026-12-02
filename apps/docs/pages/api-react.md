@@ -89,8 +89,8 @@ fingers on a trackpad pan it, with Ctrl or ⌘ held (or a pinch) they zoom about
 pans sideways, the keys + − 0 and the arrows work on the focused board, and the buttons on it go − · zoom · + · Fit.
 The page keeps one finger, and the plain wheel until the reader clicks or tabs into the diagram; a click outside it
 gives the wheel back. Two fingers on a touch screen pan and pinch the diagram. In full screen the wheel and one finger
-are the diagram's. A click on a subsystem's frame flies in to
-it, and the path to where the view is shows over the board. Pictures and recordings always show the whole diagram.
+are the diagram's. A click on a subsystem's frame flies in to it, and the path to where the view is shows over the
+board. Pictures and recordings always show the whole diagram.
 `zoom` is still taken and no longer needed.
 
 Full screen:

@@ -8,10 +8,10 @@ last version that compiled. Your text is kept in this browser as a draft.
 ## The canvas and the panels
 
 The diagram fills the window: drag it or scroll with two fingers to move it, zoom with a pinch, Ctrl or ⌘ and the
-wheel, or + and −, and **Fit** brings the whole of it back. The text stands on its left: drag its edge to resize it, and **‹** hides it. This browser
-remembers how you leave it. The scenarios are over the diagram, the load and the verdict under it, and the limits, the
-design, the headroom, the live meters and the assumptions are panels that open from their tabs, one at a time: a
-window wide enough keeps one open.
+wheel, or + and −, and **Fit** brings the whole of it back. The text stands on its left: drag its edge to resize it,
+and **‹** hides it. This browser remembers how you leave it. The scenarios are over the diagram, the load and the
+verdict under it, and the limits, the design, the headroom, the live meters and the assumptions are panels that open
+from their tabs, one at a time: a window wide enough keeps one open.
 
 On a phone, **Diagram** and **Code** at the bottom switch between the two. The load and the verdict stay under the
 diagram, and a tab opens its panel as a sheet over them. Typing, a row over the keyboard has Suggest, Format, Undo, an
