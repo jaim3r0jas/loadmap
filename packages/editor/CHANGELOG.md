@@ -1,5 +1,14 @@
 # @loadmap/editor
 
+## 0.48.0
+
+### Patch Changes
+
+- Updated dependencies [61dc846]
+  - @loadmap/react@0.48.0
+  - @loadmap/core@0.48.0
+  - @loadmap/dsl@0.48.0
+
 ## 0.47.0
 
 ### Patch Changes
