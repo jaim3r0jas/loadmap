@@ -166,7 +166,8 @@ export interface FrameProps extends Pick<DiagramProps, 'onNodeClick' | 'selected
   /** The scenarios side by side under the headroom chart, when the model has two or more. Default true. */
   compare?: boolean
   /**
-   * The page around the frame scrolls: the plain wheel and one finger are the page's. Default: true in a page, false
+   * The page around the frame scrolls: one finger is the page's, and the plain wheel until the reader clicks or tabs
+   * into the diagram. Default: true in a page, false
    * in a root that fills its container (say so for one in a frame of a page that scrolls). Never in full screen.
    */
   scrolls?: boolean
