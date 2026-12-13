@@ -1,5 +1,12 @@
 # @loadmap/sim
 
+## 0.48.1
+
+### Patch Changes
+
+- Updated dependencies [544fb46]
+  - @loadmap/core@0.48.1
+
 ## 0.48.0
 
 ### Patch Changes
