@@ -1,5 +1,12 @@
 # @loadmap/dsl
 
+## 0.48.0
+
+### Patch Changes
+
+- @loadmap/core@0.48.0
+  - @loadmap/layout@0.48.0
+
 ## 0.47.0
 
 ### Minor Changes
