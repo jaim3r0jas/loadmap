@@ -496,8 +496,9 @@ describe('the built site', () => {
     // to the client): the bound leaves that room. The canvas loads its panels, its story and its zoom in chunks of
     // their own, each one more name here: 6.86 kB. The Ask panel's OpenRouter sign-in and sealed key are chunks of
     // their own too: 6.91 kB. The backlog of a peak and the scaling curve are entries of their own, out of every first
-    // load, and two more names: 6.96 kB
-    expect(kb).toBeLessThan(7)
+    // load, and two more names: 6.96 kB. Vite 8.3.8's preload helper removes its listeners once a stylesheet loads
+    // (0.03 kB, none of ours): 7.03 kB
+    expect(kb).toBeLessThan(7.1)
     expect(first.some((f) => /snippet|dist-/.test(f))).toBe(false)
   })
 

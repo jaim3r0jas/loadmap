@@ -194,7 +194,6 @@ Releases use changesets with one version for every package; see [`.changeset/REA
 
 A `.loadmap` records without a page of its own: `pnpm record examples/checkout/checkout.loadmap --out checkout.gif`.
 
-
 ```bash
 pnpm dev &   # or any page that calls expose(handle) from @loadmap/export
 pnpm record 'http://localhost:5173/examples/alerts/' --out alerts.gif --script ramp.json

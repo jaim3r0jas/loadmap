@@ -246,7 +246,7 @@
     "@loadmap/core": "workspace:*",
     "@loadmap/dsl": "workspace:*",
     "@loadmap/react": "workspace:*",
-    "@types/vscode": "1.146.0",
+    "@types/vscode": "1.91.0",
     "@vitejs/plugin-react": "6.3.0",
     "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.1.1",
