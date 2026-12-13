@@ -1110,9 +1110,6 @@ export function defineModel<
     return { uncertain, ranged: uncertain.length > 0 || sharesUnsure }
   }
 
-  // the loads a bisection reads, for a while: copies of one subsystem with the same utilization bisect the same loads
-  const recent = new Map<string, Readonly<Record<string, number | null>>>()
-
   // crossings depend on every value but the load: cache them per combination
   const crossingCache = new Map<string, Crossings>()
   const crossingsFor = (values: LooseValues): Crossings => {
@@ -1153,37 +1150,18 @@ export function defineModel<
       at.read.set(c, u)
       return u
     }
-    const between = (bound: Bound | undefined, c: string) => (load: number) => {
-      const k = `${key}\0${bound}\0${load}`
-      let util = recent.get(k)
-      if (!util) {
-        util = utilAt(values, bound)(load) as Readonly<Record<string, number | null>>
-        if (recent.size >= 256) recent.delete(recent.keys().next().value!)
-        recent.set(k, util)
-      }
-      return util[c] as number | null
-    }
-    // crossing(), on the shared scan: where c first reaches th there, null when off at load 0, 0 when already there,
-    // j between the scan's loads j − 2 (0 for j = 1) and j − 1, past the scan Infinity
-    const firstAt = (c: string, th: number, bound?: Bound): number | null => {
-      const u0 = read(bound, 0, c)
-      if (u0 == null) return null
-      if (u0 >= th) return 0
-      for (let j = 1; j <= SCAN_STEPS + 1; j++) {
-        const u = read(bound, j, c)
-        if (u != null && u >= th) return j
-      }
-      return Number.POSITIVE_INFINITY
-    }
+    // crossing(), on the shared scan; each step of a bisection is a load of its own
+    const firstAt = (c: string, th: number, bound?: Bound) => firstReached((j) => read(bound, j, c), th)
     const found = new Map<string, number | null>()
     const cross = (c: string, th: number, bound?: Bound): number | null => {
       const k = `${c}\0${th}\0${bound}`
       if (found.has(k)) return found.get(k)!
-      const j = firstAt(c, th, bound)
-      const x =
-        j == null || j === 0 || j === Number.POSITIVE_INFINITY
-          ? j
-          : bisect(between(bound, c), th, j === 1 ? 0 : scanLoad(j - 2, searchMax), scanLoad(j - 1, searchMax))
+      const x = crossingFrom(
+        firstAt(c, th, bound),
+        (load) => utilAt(values, bound)(load)[c] as number | null,
+        th,
+        searchMax,
+      )
       found.set(k, x)
       return x
     }
@@ -1210,7 +1188,7 @@ export function defineModel<
       const bound = side === 'x' || !ranged() ? undefined : side
       // what each component has there, Infinity for none, once found
       const at = new Map<string, number>()
-      let rest: string[] = []
+      const rest: string[] = []
       for (const c of among) {
         if (read(undefined, 0, c) == null) {
           at.set(c, Number.POSITIVE_INFINITY)
@@ -1222,19 +1200,20 @@ export function defineModel<
         else if (u0 >= th) at.set(c, 0)
         else rest.push(c)
       }
-      // the rest, scanned together: the first that reach th between two loads of the scan are bisected, and every other
-      // one crosses above that bracket
-      const zero = [...at.values()].includes(0)
-      for (let j = 1; j <= SCAN_STEPS + 1 && rest.length && !zero; j++) {
-        const now = rest.filter((c) => {
-          const u = read(bound, j, c)
-          return u != null && u >= th
-        })
-        if (!now.length) continue
+      // the rest, scanned together: the first that reach th between two loads of the scan are bisected, and each of the
+      // others crosses above that bracket, so it cannot be the lowest. Above 0, none can
+      if (rest.length && ![...at.values()].includes(0)) {
+        let j = 1
+        let now: string[] = []
+        for (; j <= SCAN_STEPS + 1 && !now.length; j++)
+          now = rest.filter((c) => {
+            const u = read(bound, j, c)
+            return u != null && u >= th
+          })
         for (const c of now) at.set(c, cross(c, th, bound)!)
-        rest = []
+        // none reaches it
+        if (!now.length) for (const c of rest) at.set(c, Number.POSITIVE_INFINITY)
       }
-      for (const c of rest) if (!zero) at.set(c, Number.POSITIVE_INFINITY)
       const min = Math.min(...at.values())
       return { at: min, by: among.filter((c) => at.get(c) === min) }
     }
@@ -1545,15 +1524,23 @@ export function defineModel<
     const cmp = (x: number | null | undefined, y: number | null | undefined) =>
       order(x) === order(y) ? 0 : order(x) < order(y) ? -1 : 1
     // on the pessimistic edge first: a limit that may come early outranks one that surely comes a little later
-    let ranked: ComponentResult<C>[] | undefined
-    const rank = () =>
-      (ranked ??= [...all].sort(
+    // each found once, when first read: the crossings they need cost a search each
+    const lazy = <T>(f: () => T) => {
+      let v: { v: T } | undefined
+      return () => {
+        v ??= { v: f() }
+        return v.v
+      }
+    }
+    const rank = lazy(() =>
+      [...all].sort(
         (a, b) =>
           Number(a.util == null) - Number(b.util == null) ||
           cmp(a.targetRange?.low, b.targetRange?.low) ||
           cmp(a.target, b.target) ||
           cmp(a.fullRange?.low, b.fullRange?.low),
-      ))
+      ),
+    )
     // what the ranking puts first, without every component's crossings: by the same keys, each among the ties
     const liveIds = live.map((r) => r.id)
     const first = (keys: readonly [number, 'x' | 'low'][]) => {
@@ -1561,13 +1548,6 @@ export function defineModel<
       let by: readonly string[] = liveIds
       for (const [th, side] of keys) if (by.length > 1) by = crossings.lowest(th, side, by).by
       return components[by[0] as C]
-    }
-    const lazy = <T>(f: () => T) => {
-      let v: { v: T } | undefined
-      return () => {
-        v ??= { v: f() }
-        return v.v
-      }
     }
     const firstLimit = lazy(() =>
       first([
@@ -4369,20 +4349,36 @@ function withShedBy<T extends object>(st: T, by: Record<string, number> | undefi
  * utilization that does not rise steadily with the load is not mis-bisected; bisection then narrows it.
  */
 export function crossing(util: (load: number) => number | null, th: number, max: number): number | null {
-  const u0 = util(0)
+  return crossingFrom(
+    firstReached((j) => util(j === 0 ? 0 : scanLoad(j - 1, max)), th),
+    util,
+    th,
+    max,
+  )
+}
+
+const SCAN_STEPS = 96
+
+/**
+ * Where a scan first reaches th, from `at(j)`, the utilization at load 0 for j = 0 and at the scan's load j − 1 after:
+ * null when off at load 0, 0 when already there, j when between the loads before, past the scan Infinity.
+ */
+function firstReached(at: (j: number) => number | null, th: number): number | null {
+  const u0 = at(0)
   if (u0 == null) return null
   if (u0 >= th) return 0
-  let prev = 0
-  for (let i = 0; i <= SCAN_STEPS; i++) {
-    const at = scanLoad(i, max)
-    const u = util(at)
-    if (u != null && u >= th) return bisect(util, th, prev, at)
-    prev = at
+  for (let j = 1; j <= SCAN_STEPS + 1; j++) {
+    const u = at(j)
+    if (u != null && u >= th) return j
   }
   return Number.POSITIVE_INFINITY
 }
 
-const SCAN_STEPS = 96
+/** The crossing where firstReached() found it: bisected in its bracket. */
+function crossingFrom(j: number | null, util: (load: number) => number | null, th: number, max: number): number | null {
+  if (j == null || j === 0 || j === Number.POSITIVE_INFINITY) return j
+  return bisect(util, th, j === 1 ? 0 : scanLoad(j - 2, max), scanLoad(j - 1, max))
+}
 
 /** The scan's i-th load (0 to SCAN_STEPS), geometric from 0.01 up to max. */
 function scanLoad(i: number, max: number): number {
