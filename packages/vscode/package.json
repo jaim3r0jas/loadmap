@@ -247,16 +247,16 @@
     "@loadmap/dsl": "workspace:*",
     "@loadmap/react": "workspace:*",
     "@types/vscode": "1.91.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.1.1",
     "ovsx": "1.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tsdown": "0.23.7",
-    "vite": "8.3.8",
-    "vscode-languageclient": "11.0.1",
+    "tsdown": "0.23.8",
+    "vite": "8.4.1",
+    "vscode-languageclient": "12.0.0",
     "vscode-oniguruma": "2.0.1",
-    "vscode-textmate": "9.3.2"
+    "vscode-textmate": "9.4.1"
   }
 }

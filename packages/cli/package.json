@@ -39,7 +39,7 @@
     "build": "tsdown && vite build --config viewer/vite.config.ts"
   },
   "dependencies": {
-    "elkjs": "^0.12.1"
+    "elkjs": "^0.12.2"
   },
   "peerDependencies": {
     "playwright": ">=1.40.0"
@@ -55,10 +55,10 @@
     "@loadmap/export": "workspace:*",
     "@loadmap/providers": "workspace:*",
     "@loadmap/react": "workspace:*",
-    "mediabunny": "1.66.4",
-    "playwright": "1.65.1",
+    "mediabunny": "1.66.5",
+    "playwright": "1.65.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "vite": "8.3.8"
+    "vite": "8.4.1"
   }
 }
