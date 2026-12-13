@@ -487,10 +487,14 @@ describe('the built site', () => {
     const first = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]!)
     expect(first.length).toBeGreaterThan(0)
     // Vite's own preload helper and polyfill (1.24 kB) change with Vite (8.3.8 and 8.4.1 added 0.08 kB, none of
-    // ours): the bound measures what loadmap adds. The totals below until 7.03 kB counted them
-    const ours = first.filter((f) => !/^assets\/(?:preload-helper|modulepreload-polyfill)-/.test(f))
+    // ours): the bound measures what loadmap adds. The totals below until 7.03 kB counted them. Left out by name,
+    // they keep a loose bound of their own: a module of ours bundled into the helper's chunk would still show
+    const size = (files: string[]) => files.reduce((s, f) => s + gzipSync(readFileSync(join(out, f))).length, 0) / 1024
+    const vite = (f: string) => /^assets\/(?:preload-helper|modulepreload-polyfill)-/.test(f)
+    const ours = first.filter((f) => !vite(f))
     expect(ours.length).toBeGreaterThan(0)
-    const kb = ours.reduce((s, f) => s + gzipSync(readFileSync(join(out, f))).length, 0) / 1024
+    expect(size(first.filter(vite))).toBeLessThan(1.5)
+    const kb = size(ours)
     // with the light and dark switch, on every page (0.6 kB), and the snippets' copy button and colours (0.7 kB): an
     // island is tens, and CodeMirror (72 kB) comes only once a snippet is near the window. The client holds the names
     // of the chunks each island preloads, about 16 bytes each (the GitHub dialog's split `files.ts` out: 6.23 kB). The
