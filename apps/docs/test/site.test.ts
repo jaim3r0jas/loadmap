@@ -486,7 +486,15 @@ describe('the built site', () => {
     const html = readFileSync(join(out, 'recording/index.html'), 'utf8')
     const first = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]!)
     expect(first.length).toBeGreaterThan(0)
-    const kb = first.reduce((s, f) => s + gzipSync(readFileSync(join(out, f))).length, 0) / 1024
+    // Vite's own preload helper and polyfill (1.24 kB) change with Vite (8.3.8 and 8.4.1 added 0.08 kB, none of
+    // ours): the bound measures what loadmap adds. The totals below until 7.03 kB counted them. Left out by name,
+    // they keep a loose bound of their own: a module of ours bundled into the helper's chunk would still show
+    const size = (files: string[]) => files.reduce((s, f) => s + gzipSync(readFileSync(join(out, f))).length, 0) / 1024
+    const vite = (f: string) => /^assets\/(?:preload-helper|modulepreload-polyfill)-/.test(f)
+    const ours = first.filter((f) => !vite(f))
+    expect(ours.length).toBeGreaterThan(0)
+    expect(size(first.filter(vite))).toBeLessThan(1.5)
+    const kb = size(ours)
     // with the light and dark switch, on every page (0.6 kB), and the snippets' copy button and colours (0.7 kB): an
     // island is tens, and CodeMirror (72 kB) comes only once a snippet is near the window. The client holds the names
     // of the chunks each island preloads, about 16 bytes each (the GitHub dialog's split `files.ts` out: 6.23 kB). The
@@ -497,8 +505,8 @@ describe('the built site', () => {
     // their own, each one more name here: 6.86 kB. The Ask panel's OpenRouter sign-in and sealed key are chunks of
     // their own too: 6.91 kB. The backlog of a peak and the scaling curve are entries of their own, out of every first
     // load, and two more names: 6.96 kB, 7.00 kB by December's main. Vite 8.3.8's preload helper removes its listeners
-    // once a stylesheet loads (0.03 kB, none of ours): 7.03 kB
-    expect(kb).toBeLessThan(7.07)
+    // once a stylesheet loads (0.03 kB, none of ours): 7.03 kB. Without Vite's files: 5.85 kB
+    expect(kb).toBeLessThan(5.9)
     expect(first.some((f) => /snippet|dist-/.test(f))).toBe(false)
   })
 

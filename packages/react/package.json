@@ -54,7 +54,7 @@
     "@loadmap/dsl": "workspace:*",
     "@loadmap/sim": "workspace:*",
     "@loadmap/layout": "workspace:*",
-    "elkjs": "^0.12.1"
+    "elkjs": "^0.12.2"
   },
   "peerDependencies": {
     "react": "^19",
