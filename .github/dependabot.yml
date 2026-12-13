@@ -22,3 +22,8 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # The types match the oldest VS Code the extension supports (engines.vscode in packages/vscode): newer ones
+      # let it call APIs that version lacks. They move with the engine, by hand.
+      - dependency-name: "@types/vscode"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]

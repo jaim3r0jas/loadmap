@@ -19,7 +19,7 @@
     "@loadmap/example-search": "workspace:*",
     "@loadmap/export": "workspace:*",
     "@loadmap/react": "workspace:*",
-    "marked": "18.1.2",
+    "marked": "18.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
