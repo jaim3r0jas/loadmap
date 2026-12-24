@@ -45,7 +45,7 @@ jobs:
       # v2 is the line that reads Changesets v3's output; it commits through the API with the token it is given. The
       # version script formats what changesets writes: a changeset of two paragraphs leaves a blank line of two spaces
       # in a changelog, which `check` refuses
-      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         id: changesets
         with:
           github-token: ${{ steps.app.outputs.token }}
@@ -106,7 +106,7 @@ jobs:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write # the tags and the GitHub releases
-      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           github-token: ${{ steps.app.outputs.token }}
           publish-script: pnpm changeset publish
